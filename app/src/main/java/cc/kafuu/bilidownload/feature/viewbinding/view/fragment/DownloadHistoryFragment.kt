@@ -76,7 +76,7 @@ class DownloadHistoryFragment : RVFragment<HistoryViewModel>(HistoryViewModel::c
                 R.string.export_directory_unavailable,
                 Toast.LENGTH_SHORT
             ).show()
-            mViewModel.onExportDirectorySelected(uri = null)
+            mViewModel.onExportDirectorySelected(treeUri = null)
             return@registerForActivityResult
         }
         mViewModel.onExportDirectorySelected(uri)
