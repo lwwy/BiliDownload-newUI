@@ -116,6 +116,7 @@ class LocalResourceActivity : CoreActivity<ActivityLocalResourceBinding, LocalRe
                 mPendingExportName = action.desiredName
                 mExportDirLauncher.launch(null)
             }
+            Unit
         }
         is LocalResourceVideModel.Companion.PlayResourceAction -> onPlayResource(action = action)
         is LocalResourceVideModel.Companion.ResourceMovedAction -> {

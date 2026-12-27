@@ -356,7 +356,7 @@ class LocalResourceVideModel : CoreViewModel() {
         viewModelScope.launch {
             val target = withContext(Dispatchers.IO) {
                 val directory = try {
-                    DocumentFile.fromTreeUri(context = context, uri = treeUri)
+                    DocumentFile.fromTreeUri(context, treeUri)
                         ?.takeIf { it.isDirectory && it.canWrite() }
                 } catch (_: Exception) {
                     null
