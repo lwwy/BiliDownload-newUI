@@ -10,6 +10,7 @@ sealed class SettingsUiState {
     data class Normal(
         val downloadPathMode: DownloadPathMode,
         val currentPathDisplay: String,
+        val exportDirectoryName: String?,
         val downloadSourceMode: DownloadSourceMode,
         val downloadSourceCustomHost: String,
         val batchQualityMismatchMode: BatchQualityMismatchMode,

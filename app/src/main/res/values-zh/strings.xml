@@ -252,6 +252,9 @@
     <string name="settings_export_file_name">导出文件命名规则</string>
     <string name="settings_export_file_name_desc">适用于单个和批量导出，包括已下载的资源。可用变量：{VideoName}、{PartName}。扩展名自动添加，无需填写。留空使用默认格式；非法字符、超长名称和重复名称会自动调整。</string>
     <string name="settings_export_file_name_hint">{VideoName} - {PartName}</string>
+    <string name="settings_export_directory">导出文件夹</string>
+    <string name="settings_export_directory_desc">导出时直接保存到该文件夹，不再每次询问</string>
+    <string name="settings_export_directory_not_set">未设置</string>
     <string name="settings_file_name_custom_summary">自定义</string>
     <string name="settings_file_name_default_summary">默认</string>
     <string name="settings_file_name_reset_default">恢复默认</string>
@@ -329,8 +332,7 @@
     <string name="download_failure_response">服务器返回的数据不完整或不一致，请尝试其他下载源。</string>
     <string name="download_failure_source">无法刷新所选资源，请检查网络、登录状态及视频是否可用。</string>
     <string name="notification_download_failed_reason">%1$s：%2$s</string>
-    <string name="export_file_name_dialog_title">文件名称</string>
-    <string name="export_file_name_dialog_hint">请输入导出文件名</string>
+    <string name="export_directory_unavailable">无法访问该文件夹，请重新选择</string>
     <string name="export_source_deleted_message">资源已导出并删除源文件：%s</string>
     <string name="export_source_delete_failed_message">资源已导出，但源文件清理失败，请检查本地资源。</string>
     <string name="batch_export_move_result_message">成功导出 %1$d 个资源，跳过 %2$d 个，%3$d 个导出失败；已删除 %4$d 个源文件，%5$d 个源文件清理失败。</string>

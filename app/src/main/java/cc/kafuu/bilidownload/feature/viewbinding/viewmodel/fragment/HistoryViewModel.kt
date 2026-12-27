@@ -16,6 +16,7 @@ import cc.kafuu.bilidownload.common.model.action.popmessage.ToastMessageAction
 import cc.kafuu.bilidownload.common.room.dto.DownloadTaskWithVideoDetails
 import cc.kafuu.bilidownload.common.room.repository.DownloadRepository
 import cc.kafuu.bilidownload.common.utils.DownloadFileNameUtils
+import cc.kafuu.bilidownload.common.utils.ExportDirectoryUtils
 import cc.kafuu.bilidownload.feature.viewbinding.view.activity.HistoryDetailsActivity
 import cc.kafuu.bilidownload.feature.viewbinding.viewmodel.common.RVViewModel
 import com.bumptech.glide.load.resource.bitmap.CenterCrop
@@ -168,6 +169,11 @@ class HistoryViewModel(
         }
         if (sources.isEmpty()) return
         mPendingExport = PendingExport(sources = sources, deleteSourceAfterExport = false)
+        val savedDirectory = ExportDirectoryUtils.getDirectory(CommonLibs.requireContext())
+        if (savedDirectory != null) {
+            onExportDirectorySelected(treeUri = savedDirectory)
+            return
+        }
         // 进入互斥状态后再发送一次性事件，重复点击不会覆盖导出快照。
         val requestId = ++mNextExportRequestId
         mExportUiStateLiveData.value =
@@ -184,9 +190,8 @@ class HistoryViewModel(
         return true
     }
 
-    /** 接收系统目录选择或取消；复制属于 ViewModel，旋转不会中断正在导出的文件。 */
+    /** 接收已保存目录、系统目录选择或取消；复制属于 ViewModel，旋转不会中断正在导出的文件。 */
     fun onExportDirectorySelected(treeUri: Uri?) {
-        if (mExportUiStateLiveData.value !is HistoryExportUiState.SelectingDirectory) return
         val request = mPendingExport ?: return
         mPendingExport = null
         if (treeUri == null) {

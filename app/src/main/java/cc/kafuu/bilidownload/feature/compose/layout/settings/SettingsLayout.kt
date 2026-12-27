@@ -134,6 +134,9 @@ private fun SettingsContent(
                         activeSheet = SettingsSheet.RESOURCE_FILE_NAME
                     },
                     onOpenExportFileNameSheet = { activeSheet = SettingsSheet.EXPORT_FILE_NAME },
+                    onOpenExportDirectory = {
+                        onIntent(SettingsUiIntent.OpenExportDirectory)
+                    },
                 )
 
                 DownloadAndNetworkSection(
@@ -297,6 +300,7 @@ private fun previewNormalState(
         DownloadPathMode.EXTERNAL -> "/storage/emulated/0/Download/BVD"
         DownloadPathMode.EXTERNAL_MEDIA -> "/storage/emulated/0/Movies/BVD"
     },
+    exportDirectoryName = "Download",
     downloadSourceMode = DownloadSourceMode.CUSTOM_HOST,
     downloadSourceCustomHost = DownloadSourcePreset.ALI.host,
     batchQualityMismatchMode = BatchQualityMismatchMode.AUTO_FALLBACK,

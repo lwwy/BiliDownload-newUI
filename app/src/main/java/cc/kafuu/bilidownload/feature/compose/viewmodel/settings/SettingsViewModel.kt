@@ -1,5 +1,6 @@
 package cc.kafuu.bilidownload.feature.compose.viewmodel.settings
 
+import android.net.Uri
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Environment
@@ -10,6 +11,7 @@ import cc.kafuu.bilidownload.common.core.compose.UiIntentObserver
 import cc.kafuu.bilidownload.common.model.AppModel
 import cc.kafuu.bilidownload.common.model.DownloadPathMode
 import cc.kafuu.bilidownload.common.utils.DownloadFileNameUtils
+import cc.kafuu.bilidownload.common.utils.ExportDirectoryUtils
 import cc.kafuu.bilidownload.common.utils.ExportFileNameUtils
 import cc.kafuu.bilidownload.common.utils.LocalNetworkPermissionPolicy
 import kotlinx.coroutines.launch
@@ -153,6 +155,20 @@ class SettingsViewModel :
         refreshState()
     }
 
+    /** 请求宿主打开系统目录选择器以设置或更换持久化导出文件夹。 */
+    @UiIntentObserver(SettingsUiIntent.OpenExportDirectory::class)
+    fun onOpenExportDirectory() {
+        viewModelScope.launch {
+            SettingsUiEvent.RequestExportDirectory.send()
+        }
+    }
+
+    /** 保存新选择的导出目录并刷新设置页展示。 */
+    fun onExportDirectorySelected(uri: Uri?) {
+        if (uri != null) ExportDirectoryUtils.saveDirectory(CommonLibs.requireContext(), uri)
+        refreshState()
+    }
+
     @UiIntentObserver(SettingsUiIntent.GoBack::class)
     fun onGoBack() {
         requestLocalNetworkPermissionBeforeFinish()
@@ -223,6 +239,7 @@ class SettingsViewModel :
         SettingsUiState.Normal(
             downloadPathMode = mode,
             currentPathDisplay = path,
+            exportDirectoryName = ExportDirectoryUtils.getDisplayName(CommonLibs.requireContext()),
             downloadSourceMode = AppModel.downloadSourceMode,
             downloadSourceCustomHost = AppModel.downloadSourceCustomHost,
             batchQualityMismatchMode = AppModel.batchQualityMismatchMode,

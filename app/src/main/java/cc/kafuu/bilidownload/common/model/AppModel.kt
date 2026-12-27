@@ -50,6 +50,8 @@ object AppModel : KotprefModel() {
 
     var mixedExportFileNameTemplate by stringPref(ExportFileNameUtils.DEFAULT_TEMPLATE)
 
+    var exportDirectoryUri by stringPref("")
+
     fun getExportFileNameTemplates() = ExportFileNameUtils.Templates(
         audio = audioExportFileNameTemplate,
         video = videoExportFileNameTemplate,

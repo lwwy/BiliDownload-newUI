@@ -13,12 +13,12 @@ import cc.kafuu.bilidownload.common.core.viewbinding.CoreActivity
 import cc.kafuu.bilidownload.common.model.action.ViewAction
 import cc.kafuu.bilidownload.common.room.entity.DownloadResourceEntity
 import cc.kafuu.bilidownload.common.room.repository.DownloadRepository
+import cc.kafuu.bilidownload.common.utils.ExportDirectoryUtils
 import cc.kafuu.bilidownload.common.utils.FileUtils
 import cc.kafuu.bilidownload.common.utils.MimeTypeUtils
 import cc.kafuu.bilidownload.databinding.ActivityLocalResourceBinding
 import cc.kafuu.bilidownload.feature.compose.activity.MediaPlayerActivity
 import cc.kafuu.bilidownload.feature.compose.activity.MusicPlayerActivity
-import cc.kafuu.bilidownload.feature.viewbinding.view.dialog.ExportFileNameDialog
 import cc.kafuu.bilidownload.feature.viewbinding.viewmodel.activity.LocalResourceVideModel
 import java.io.File
 
@@ -48,7 +48,6 @@ class LocalResourceActivity : CoreActivity<ActivityLocalResourceBinding, LocalRe
     }
 
     private lateinit var mExportDirLauncher: ActivityResultLauncher<Uri?>
-    private var mPendingExportName: String = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -56,24 +55,17 @@ class LocalResourceActivity : CoreActivity<ActivityLocalResourceBinding, LocalRe
             mViewModel.finishActivity()
         }
         setImmersionStatusBar()
-        // 使用临时授权读取目标目录；文件名由应用内弹窗编辑，避免系统重命名框被键盘遮挡。
+        // 首次选择目录时持久化读写权限，之后导出直接写入该目录，无需重复选择。
         mExportDirLauncher = registerForActivityResult(
             ActivityResultContracts.OpenDocumentTree()
         ) { treeUri ->
-            if (treeUri == null) {
-                mViewModel.onExportDirectorySelected(treeUri = null, desiredName = "")
+            if (treeUri != null && !ExportDirectoryUtils.saveDirectory(this, treeUri)) {
+                Toast.makeText(this, R.string.export_directory_unavailable, Toast.LENGTH_SHORT)
+                    .show()
+                mViewModel.onExportDirectorySelected(treeUri = null)
                 return@registerForActivityResult
             }
-            mViewModel.popDialog(
-                dialog = ExportFileNameDialog.build(suggestedName = mPendingExportName),
-                success = {
-                    val name = (it as? ExportFileNameDialog.Result)?.fileName.orEmpty()
-                    mViewModel.onExportDirectorySelected(treeUri = treeUri, desiredName = name)
-                },
-                failed = {
-                    mViewModel.onExportDirectorySelected(treeUri = null, desiredName = "")
-                }
-            )
+            mViewModel.onExportDirectorySelected(treeUri = treeUri)
         }
     }
 
@@ -113,7 +105,6 @@ class LocalResourceActivity : CoreActivity<ActivityLocalResourceBinding, LocalRe
         is LocalResourceVideModel.Companion.OpenResourceAction -> onOpenResource(action = action)
         is LocalResourceVideModel.Companion.RequestExportDirAction -> {
             if (mViewModel.consumeExportDirectoryRequest(action.requestId)) {
-                mPendingExportName = action.desiredName
                 mExportDirLauncher.launch(null)
             }
             Unit

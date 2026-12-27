@@ -252,6 +252,9 @@
     <string name="settings_export_file_name">Export File Name Rules</string>
     <string name="settings_export_file_name_desc">Applies to individual and batch exports, including previously downloaded resources. Available variables: {VideoName}, {PartName}. Extensions are added automatically. Leave blank to use the default format. Invalid characters, overly long names, and duplicates will be adjusted automatically.</string>
     <string name="settings_export_file_name_hint">{VideoName} - {PartName}</string>
+    <string name="settings_export_directory">Export folder</string>
+    <string name="settings_export_directory_desc">Save exports directly to this folder without asking each time</string>
+    <string name="settings_export_directory_not_set">Not set</string>
     <string name="settings_file_name_custom_summary">Custom</string>
     <string name="settings_file_name_default_summary">Default</string>
     <string name="settings_file_name_reset_default">Reset</string>
@@ -329,8 +332,7 @@
     <string name="download_failure_response">The server returned incomplete or inconsistent data. Try another download source.</string>
     <string name="download_failure_source">Unable to refresh the selected stream. Check your connection, login and video availability.</string>
     <string name="notification_download_failed_reason">%1$s: %2$s</string>
-    <string name="export_file_name_dialog_title">File name</string>
-    <string name="export_file_name_dialog_hint">Enter the exported file name</string>
+    <string name="export_directory_unavailable">Cannot access this folder, please choose another</string>
     <string name="export_source_deleted_message">Exported and deleted source: %s</string>
     <string name="export_source_delete_failed_message">Resource exported, but source cleanup failed. Please check local resources.</string>
     <string name="batch_export_move_result_message">Exported %1$d resources, skipped %2$d, failed %3$d; deleted %4$d sources, failed to delete %5$d sources.</string>

@@ -22,6 +22,7 @@ import cc.kafuu.bilidownload.feature.compose.views.settings.SettingsSwitchItem
  * @param onOpenPathSheet 打开路径选择面板。
  * @param onOpenResourceFileNameSheet 打开下载命名面板。
  * @param onOpenExportFileNameSheet 打开导出命名面板。
+ * @param onOpenExportDirectory 选择或更换持久化导出文件夹。
  */
 @Composable
 internal fun StorageAndNamingSection(
@@ -29,6 +30,7 @@ internal fun StorageAndNamingSection(
     onOpenPathSheet: () -> Unit,
     onOpenResourceFileNameSheet: () -> Unit,
     onOpenExportFileNameSheet: () -> Unit,
+    onOpenExportDirectory: () -> Unit,
 ) {
     // 仅外部存储与外部媒体支持自定义下载文件名，内部存储时置灰并说明原因
     val isResourceNamingAvailable = state.downloadPathMode != DownloadPathMode.INTERNAL
@@ -87,6 +89,17 @@ internal fun StorageAndNamingSection(
             title = stringResource(id = R.string.settings_export_file_name),
             subtitle = exportNamingSubtitle,
             onClick = onOpenExportFileNameSheet,
+        )
+
+        SettingsInsetDivider()
+
+        SettingsNavigationItem(
+            iconRes = R.drawable.ic_settings_folder,
+            title = stringResource(id = R.string.settings_export_directory),
+            subtitle = stringResource(id = R.string.settings_export_directory_desc),
+            trailingValue = state.exportDirectoryName
+                ?: stringResource(id = R.string.settings_export_directory_not_set),
+            onClick = onOpenExportDirectory,
         )
     }
 }

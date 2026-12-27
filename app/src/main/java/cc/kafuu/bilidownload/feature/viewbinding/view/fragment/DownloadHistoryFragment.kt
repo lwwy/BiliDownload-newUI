@@ -4,6 +4,7 @@ import android.app.AlertDialog
 import android.os.Bundle
 import android.view.HapticFeedbackConstants
 import android.view.View
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
@@ -17,6 +18,7 @@ import cc.kafuu.bilidownload.common.model.action.ViewAction
 import cc.kafuu.bilidownload.common.model.event.DownloadStatusChangeEvent
 import cc.kafuu.bilidownload.common.room.dto.DownloadTaskWithVideoDetails
 import cc.kafuu.bilidownload.common.utils.DebounceQueue
+import cc.kafuu.bilidownload.common.utils.ExportDirectoryUtils
 import cc.kafuu.bilidownload.databinding.IncludeMultiSelectActionsBinding
 import cc.kafuu.bilidownload.feature.viewbinding.view.dialog.ConfirmDialog
 import cc.kafuu.bilidownload.feature.viewbinding.view.fragment.common.RVFragment
@@ -68,7 +70,15 @@ class DownloadHistoryFragment : RVFragment<HistoryViewModel>(HistoryViewModel::c
     private val mExportDirLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocumentTree()
     ) { uri ->
-        // 本次导出使用选择器的临时授权，不把持久化授权当作复制前置条件。
+        if (uri != null && !ExportDirectoryUtils.saveDirectory(requireContext(), uri)) {
+            Toast.makeText(
+                requireContext(),
+                R.string.export_directory_unavailable,
+                Toast.LENGTH_SHORT
+            ).show()
+            mViewModel.onExportDirectorySelected(uri = null)
+            return@registerForActivityResult
+        }
         mViewModel.onExportDirectorySelected(uri)
     }
 

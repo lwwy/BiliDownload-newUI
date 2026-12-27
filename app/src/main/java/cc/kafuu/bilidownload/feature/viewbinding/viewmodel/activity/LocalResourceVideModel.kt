@@ -21,6 +21,7 @@ import cc.kafuu.bilidownload.common.room.dto.DownloadTaskWithVideoDetails
 import cc.kafuu.bilidownload.common.room.entity.DownloadResourceEntity
 import cc.kafuu.bilidownload.common.room.repository.DownloadRepository
 import cc.kafuu.bilidownload.common.utils.DownloadFileNameUtils
+import cc.kafuu.bilidownload.common.utils.ExportDirectoryUtils
 import cc.kafuu.bilidownload.common.utils.ExportFileNameUtils
 import cc.kafuu.bilidownload.common.utils.FFMpegUtils
 import cc.kafuu.bilidownload.common.utils.FileUtils
@@ -42,7 +43,7 @@ import java.io.File
  *
  * - 资源同时保留路径和内容 URI，不能只凭旧路径不存在就判定公共资源丢失。
  * - 元数据探测使用可替换的 viewModelScope 任务，阻止旧资源结果覆盖新页面数据。
- * - 导出选择与目标 URI 分两次返回，使用固定快照关联；实际复制和删除顺序交给用例维护。
+ * - 导出优先复用持久化的导出目录，仅在未设置时请求宿主选择；实际复制和删除顺序交给用例维护。
  * - Activity 负责系统选择器与跳转，转换会话由本模型持有以支持用户请求停止。
  */
 class LocalResourceVideModel : CoreViewModel() {
@@ -56,11 +57,8 @@ class LocalResourceVideModel : CoreViewModel() {
             val contentUri: String?
         ) : ViewAction()
 
-        /** 请求宿主打开导出目录选择器；命名在目录确定后由应用内弹窗完成。 */
-        class RequestExportDirAction(
-            val requestId: Long,
-            val desiredName: String,
-        ) : ViewAction()
+        /** 请求宿主打开导出目录选择器；仅在尚未设置持久化导出目录时发送。 */
+        class RequestExportDirAction(val requestId: Long) : ViewAction()
 
         /** 把移动成功提示和页面关闭合并为一次动作，避免连续 LiveData 事件被合并丢失。 */
         class ResourceMovedAction(val message: String) : ViewAction()
@@ -95,7 +93,7 @@ class LocalResourceVideModel : CoreViewModel() {
     private data class PendingExport(
         val resource: DownloadResourceEntity,
         val title: String,
-        val desiredName: String,
+        val fileName: String,
         val mimetype: String,
         val deleteSourceAfterExport: Boolean,
         val requestId: Long,
@@ -207,9 +205,9 @@ class LocalResourceVideModel : CoreViewModel() {
     }
 
     /**
-     * 固定导出名称及来源后直接进入目录选择；来源不可读时提示并释放待导出状态。
+     * 按命名规则直接导出到已保存的文件夹；尚未设置目录时先请求选择一次。
      *
-     * 导出不删除源文件，命名在目录确定后由应用内弹窗完成，避免系统重命名弹窗被键盘遮挡。
+     * 来源不可读时提示并释放待导出状态；导出始终保留源文件。
      */
     fun tryExportResource() {
         if (isTaskProgressing()) return
@@ -232,15 +230,16 @@ class LocalResourceVideModel : CoreViewModel() {
         mPendingExport = PendingExport(
             resource = resource,
             title = taskDetail.title,
-            desiredName = DownloadFileNameUtils.sanitizeFileName(fileName = fileName),
+            fileName = DownloadFileNameUtils.sanitizeFileName(fileName = fileName),
             mimetype = resource.mimeType,
             deleteSourceAfterExport = false,
             requestId = requestId,
         )
         viewModelScope.launch {
+            val context = CommonLibs.requireContext()
             val readable = withContext(Dispatchers.IO) {
                 FileUtils.resolveReadUri(
-                    context = CommonLibs.requireContext(),
+                    context = context,
                     file = file,
                     contentUri = resource.contentUri
                 ) != null
@@ -254,12 +253,12 @@ class LocalResourceVideModel : CoreViewModel() {
                 )
                 return@launch
             }
-            sendViewAction(
-                action = RequestExportDirAction(
-                    requestId = requestId,
-                    desiredName = mPendingExport?.desiredName.orEmpty(),
-                )
-            )
+            val savedDirectory = ExportDirectoryUtils.getDirectory(context)
+            if (savedDirectory != null) {
+                onExportDirectorySelected(treeUri = savedDirectory)
+            } else {
+                sendViewAction(action = RequestExportDirAction(requestId = requestId))
+            }
         }
     }
 
@@ -338,15 +337,14 @@ class LocalResourceVideModel : CoreViewModel() {
     }
 
     /**
-     * 消费系统目录选择和应用内命名结果，在目标目录创建文档并复制资源。
+     * 在目标目录创建文档并复制资源，文件名完全由命名规则与重名序号决定。
      *
      * 快照先取出并清空，重复结果不能再次导出；取消选择只释放等待状态。
-     * 目标重名时追加序号，写入失败时清理本次新建的副本，源文件始终保留。
+     * 写入失败时清理本次新建的副本，源文件始终保留。
      *
-     * @param treeUri 系统返回的目录 URI；为 null 表示用户取消。
-     * @param desiredName 用户在应用内确认的文件名；为空时回退到模板生成的名称。
+     * @param treeUri 已保存或系统返回的目录 URI；为 null 表示用户取消。
      */
-    fun onExportDirectorySelected(treeUri: Uri?, desiredName: String) {
+    fun onExportDirectorySelected(treeUri: Uri?) {
         // 选择器返回时不再从页面取来源，避免异步刷新把目标错误关联到另一条资源。
         val request = mPendingExport ?: return
         mPendingExport = null
@@ -363,7 +361,7 @@ class LocalResourceVideModel : CoreViewModel() {
                 } ?: return@withContext null
                 val targetName = FileUtils.resolveUniqueDocumentName(
                     parent = directory,
-                    desiredName = desiredName.ifBlank { request.desiredName },
+                    desiredName = request.fileName,
                 )
                 try {
                     directory.createFile(request.mimetype, targetName)

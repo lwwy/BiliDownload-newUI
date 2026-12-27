@@ -49,6 +49,12 @@ class SettingsActivity : CoreCompActivity() {
         mViewModel.onLocalNetworkPermissionResult(granted)
     }
 
+    private val mExportDirLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        mViewModel.onExportDirectorySelected(uri)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         onBackPressedDispatcher.addCallback(this) {
@@ -78,6 +84,8 @@ class SettingsActivity : CoreCompActivity() {
             SettingsUiEvent.RequestLocalNetworkPermission -> {
                 onRequestLocalNetworkPermission()
             }
+
+            SettingsUiEvent.RequestExportDirectory -> mExportDirLauncher.launch(null)
 
             SettingsUiEvent.PermissionDenied -> {
                 Toast.makeText(
