@@ -1,6 +1,7 @@
 package cc.kafuu.bilidownload.feature.viewbinding.view.activity
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.addCallback
@@ -17,6 +18,7 @@ import cc.kafuu.bilidownload.common.utils.MimeTypeUtils
 import cc.kafuu.bilidownload.databinding.ActivityLocalResourceBinding
 import cc.kafuu.bilidownload.feature.compose.activity.MediaPlayerActivity
 import cc.kafuu.bilidownload.feature.compose.activity.MusicPlayerActivity
+import cc.kafuu.bilidownload.feature.viewbinding.view.dialog.ExportFileNameDialog
 import cc.kafuu.bilidownload.feature.viewbinding.viewmodel.activity.LocalResourceVideModel
 import java.io.File
 
@@ -45,7 +47,8 @@ class LocalResourceActivity : CoreActivity<ActivityLocalResourceBinding, LocalRe
         }
     }
 
-    private lateinit var mCreateDocumentLauncher: ActivityResultLauncher<Intent>
+    private lateinit var mExportDirLauncher: ActivityResultLauncher<Uri?>
+    private var mPendingExportName: String = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -53,10 +56,24 @@ class LocalResourceActivity : CoreActivity<ActivityLocalResourceBinding, LocalRe
             mViewModel.finishActivity()
         }
         setImmersionStatusBar()
-        val contracts = ActivityResultContracts.StartActivityForResult()
-        mCreateDocumentLauncher = registerForActivityResult(contracts) { result ->
-            val uri = if (result.resultCode == RESULT_OK) result.data?.data else null
-            mViewModel.exportResource(uri = uri)
+        // 使用临时授权读取目标目录；文件名由应用内弹窗编辑，避免系统重命名框被键盘遮挡。
+        mExportDirLauncher = registerForActivityResult(
+            ActivityResultContracts.OpenDocumentTree()
+        ) { treeUri ->
+            if (treeUri == null) {
+                mViewModel.onExportDirectorySelected(treeUri = null, desiredName = "")
+                return@registerForActivityResult
+            }
+            mViewModel.popDialog(
+                dialog = ExportFileNameDialog.build(suggestedName = mPendingExportName),
+                success = {
+                    val name = (it as? ExportFileNameDialog.Result)?.fileName.orEmpty()
+                    mViewModel.onExportDirectorySelected(treeUri = treeUri, desiredName = name)
+                },
+                failed = {
+                    mViewModel.onExportDirectorySelected(treeUri = null, desiredName = "")
+                }
+            )
         }
     }
 
@@ -94,7 +111,12 @@ class LocalResourceActivity : CoreActivity<ActivityLocalResourceBinding, LocalRe
 
     override fun onViewAction(action: ViewAction) = when (action) {
         is LocalResourceVideModel.Companion.OpenResourceAction -> onOpenResource(action = action)
-        is LocalResourceVideModel.Companion.ExportResourceAction -> onExportResource(action = action)
+        is LocalResourceVideModel.Companion.RequestExportDirAction -> {
+            if (mViewModel.consumeExportDirectoryRequest(action.requestId)) {
+                mPendingExportName = action.desiredName
+                mExportDirLauncher.launch(null)
+            }
+        }
         is LocalResourceVideModel.Companion.PlayResourceAction -> onPlayResource(action = action)
         is LocalResourceVideModel.Companion.ResourceMovedAction -> {
             Toast.makeText(this, action.message, Toast.LENGTH_LONG).show()
@@ -102,30 +124,6 @@ class LocalResourceActivity : CoreActivity<ActivityLocalResourceBinding, LocalRe
         }
 
         else -> super.onViewAction(action = action)
-    }
-
-    /**
-     * 打开目标选择器前再次核验路径/URI，来源失效时向模型回传取消结果以释放待导出状态。
-     *
-     * 即使此处成功，权限和资源仍可能在选择器打开期间改变，实际复制时必须重新打开来源。
-     */
-    private fun onExportResource(action: LocalResourceVideModel.Companion.ExportResourceAction) {
-        if (FileUtils.resolveReadUri(
-                context = this,
-                file = action.file,
-                contentUri = action.contentUri
-            ) == null
-        ) {
-            mViewModel.exportResource(uri = null)
-            return
-        }
-        FileUtils.tryExportFile(
-            file = action.file,
-            name = action.name,
-            mimetype = action.mimetype,
-            createDocumentLauncher = mCreateDocumentLauncher,
-            contentUri = action.contentUri,
-        )
     }
 
     private fun onOpenResource(action: LocalResourceVideModel.Companion.OpenResourceAction) {

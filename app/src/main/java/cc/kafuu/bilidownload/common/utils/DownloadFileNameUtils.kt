@@ -24,6 +24,7 @@ object DownloadFileNameUtils {
     private val duplicateUnderscoreRegex = Regex("""_+""")
     private val underscoreBeforeDashRegex = Regex("""_-""")
     private val underscoreAfterDashRegex = Regex("""-_""")
+    private val emptyPartSeparatorRegex = Regex("""(?:\s*[-_]\s*){2,}""")
 
     data class TemplateContext(
         val videoName: String,
@@ -183,12 +184,30 @@ object DownloadFileNameUtils {
         }
     }
 
-    /** 统一预览与实际命名的模板渲染步骤，空结果保留给各调用方选择回退策略。 */
+    /**
+     * 统一预览与实际命名的模板渲染步骤，空结果保留给各调用方选择回退策略。
+     *
+     * 单 P 视频的分 P 名常与稿件标题相同，此时模板中同时出现两个变量会导致标题重复两遍；
+     * 省略重复的 {PartName} 并清理空片段留下的多余分隔符，多 P 视频仍保留两段组合。
+     */
     private fun renderTemplateBaseName(template: String, context: TemplateContext): String {
+        val duplicatePart = template.contains(VIDEO_NAME_TOKEN) &&
+            template.contains(PART_NAME_TOKEN) &&
+            context.videoName.trim().equals(context.partName.trim(), ignoreCase = true)
         val rendered = template
             .replace(oldValue = VIDEO_NAME_TOKEN, newValue = context.videoName)
-            .replace(oldValue = PART_NAME_TOKEN, newValue = context.partName)
-        return sanitizeBaseName(value = rendered)
+            .replace(
+                oldValue = PART_NAME_TOKEN,
+                newValue = if (duplicatePart) "" else context.partName,
+            )
+        val normalized = if (duplicatePart) {
+            rendered.replace(regex = emptyPartSeparatorRegex) { match ->
+                if (match.value.contains('_')) "_" else " - "
+            }
+        } else {
+            rendered
+        }
+        return sanitizeBaseName(value = normalized)
     }
 
     private fun sanitizeBaseName(value: String): String {

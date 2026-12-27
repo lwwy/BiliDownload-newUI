@@ -3,6 +3,7 @@ package cc.kafuu.bilidownload.feature.viewbinding.viewmodel.activity
 import android.net.Uri
 import android.util.Log
 import androidx.activity.result.ActivityResult
+import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
 import cc.kafuu.bilidownload.R
@@ -27,7 +28,6 @@ import cc.kafuu.bilidownload.common.storage.ResourcePublishResult
 import cc.kafuu.bilidownload.feature.viewbinding.view.activity.LocalResourceActivity
 import cc.kafuu.bilidownload.feature.viewbinding.view.dialog.ConfirmDialog
 import cc.kafuu.bilidownload.feature.viewbinding.view.dialog.ConvertDialog
-import cc.kafuu.bilidownload.feature.viewbinding.view.dialog.ExportOptionsDialog
 import com.arthenica.ffmpegkit.FFmpegSession
 import com.arthenica.ffmpegkit.SessionState
 import kotlinx.coroutines.launch
@@ -56,12 +56,10 @@ class LocalResourceVideModel : CoreViewModel() {
             val contentUri: String?
         ) : ViewAction()
 
-        /** 请求宿主打开目标选择器；路径与 URI 一起传递，实际来源仍须在复制前重新打开。 */
-        class ExportResourceAction(
-            val file: File,
-            val name: String,
-            val mimetype: String,
-            val contentUri: String?,
+        /** 请求宿主打开导出目录选择器；命名在目录确定后由应用内弹窗完成。 */
+        class RequestExportDirAction(
+            val requestId: Long,
+            val desiredName: String,
         ) : ViewAction()
 
         /** 把移动成功提示和页面关闭合并为一次动作，避免连续 LiveData 事件被合并丢失。 */
@@ -93,14 +91,19 @@ class LocalResourceVideModel : CoreViewModel() {
 
     private val mResourceExportUseCase = ResourceExportUseCase()
 
-    // 固定本次导出的资源和选择，避免系统文件选择器返回时使用已变化的页面数据。
+    // 固定本次导出的资源和命名，避免系统选择器返回时使用已变化的页面数据。
     private data class PendingExport(
         val resource: DownloadResourceEntity,
         val title: String,
+        val desiredName: String,
+        val mimetype: String,
         val deleteSourceAfterExport: Boolean,
+        val requestId: Long,
+        val launchPending: Boolean = true,
     )
 
     private var mPendingExport: PendingExport? = null
+    private var mNextExportRequestId = 0L
 
     // 是否正在导出
     private val mIsExportingLiveData = MutableLiveData(false)
@@ -204,10 +207,9 @@ class LocalResourceVideModel : CoreViewModel() {
     }
 
     /**
-     * 固定导出名称及来源，取得是否删源的选择后再请求系统目标位置。
+     * 固定导出名称及来源后直接进入目录选择；来源不可读时提示并释放待导出状态。
      *
-     * 对话框返回时重新检查资源可读性和操作互斥状态；只有检查通过才建立待导出快照。
-     * 之后页面数据可能刷新，实际复制必须使用快照而不是重新读取可变页面状态。
+     * 导出不删除源文件，命名在目录确定后由应用内弹窗完成，避免系统重命名弹窗被键盘遮挡。
      */
     fun tryExportResource() {
         if (isTaskProgressing()) return
@@ -226,9 +228,16 @@ class LocalResourceVideModel : CoreViewModel() {
             extension = file.extension,
             templates = AppModel.getExportFileNameTemplates(),
         )
-        // 保留自定义命名模板，并固定本次导出的资源与清理选项。
-        popDialog(dialog = ExportOptionsDialog(), success = {
-            val options = it as? ExportOptionsDialog.Result ?: return@popDialog
+        val requestId = ++mNextExportRequestId
+        mPendingExport = PendingExport(
+            resource = resource,
+            title = taskDetail.title,
+            desiredName = DownloadFileNameUtils.sanitizeFileName(fileName = fileName),
+            mimetype = resource.mimeType,
+            deleteSourceAfterExport = false,
+            requestId = requestId,
+        )
+        viewModelScope.launch {
             val readable = withContext(Dispatchers.IO) {
                 FileUtils.resolveReadUri(
                     context = CommonLibs.requireContext(),
@@ -236,22 +245,30 @@ class LocalResourceVideModel : CoreViewModel() {
                     contentUri = resource.contentUri
                 ) != null
             }
-            if (isTaskProgressing() || !readable) return@popDialog
-            mPendingExport =
-                PendingExport(
-                    resource = resource,
-                    title = taskDetail.title,
-                    deleteSourceAfterExport = options.deleteSourceAfterExport
+            if (!readable) {
+                mPendingExport = null
+                popMessage(
+                    message = ToastMessageAction(
+                        content = CommonLibs.getString(id = R.string.export_resource_failed_message)
+                    )
                 )
+                return@launch
+            }
             sendViewAction(
-                action = ExportResourceAction(
-                    file = file,
-                    name = fileName,
-                    mimetype = resource.mimeType,
-                    contentUri = resource.contentUri,
+                action = RequestExportDirAction(
+                    requestId = requestId,
+                    desiredName = mPendingExport?.desiredName.orEmpty(),
                 )
             )
-        })
+        }
+    }
+
+    /** 目录选择请求只交付一次，屏幕旋转后不重复打开系统选择器。 */
+    fun consumeExportDirectoryRequest(requestId: Long): Boolean {
+        val pending = mPendingExport?.takeIf { it.requestId == requestId && it.launchPending }
+            ?: return false
+        mPendingExport = pending.copy(launchPending = false)
+        return true
     }
 
     /**
@@ -321,20 +338,48 @@ class LocalResourceVideModel : CoreViewModel() {
     }
 
     /**
-     * 消费系统选择器返回的目标 URI，按待导出快照执行复制及可选的源清理。
+     * 消费系统目录选择和应用内命名结果，在目标目录创建文档并复制资源。
      *
      * 快照先取出并清空，重复结果不能再次导出；取消选择只释放等待状态。
-     * 删除源文件的请求必须启用内容回读核验，只有用例确认清理成功后才通知宿主关闭页面。
+     * 目标重名时追加序号，写入失败时清理本次新建的副本，源文件始终保留。
      *
-     * @param uri 系统返回的写入目标；为 null 表示用户取消或来源预检查失败。
+     * @param treeUri 系统返回的目录 URI；为 null 表示用户取消。
+     * @param desiredName 用户在应用内确认的文件名；为空时回退到模板生成的名称。
      */
-    fun exportResource(uri: Uri?) {
+    fun onExportDirectorySelected(treeUri: Uri?, desiredName: String) {
         // 选择器返回时不再从页面取来源，避免异步刷新把目标错误关联到另一条资源。
         val request = mPendingExport ?: return
         mPendingExport = null
-        uri ?: return
+        if (treeUri == null) return
+        val context = CommonLibs.requireContext()
         mIsExportingLiveData.value = true
         viewModelScope.launch {
+            val target = withContext(Dispatchers.IO) {
+                val directory = try {
+                    DocumentFile.fromTreeUri(context = context, uri = treeUri)
+                        ?.takeIf { it.isDirectory && it.canWrite() }
+                } catch (_: Exception) {
+                    null
+                } ?: return@withContext null
+                val targetName = FileUtils.resolveUniqueDocumentName(
+                    parent = directory,
+                    desiredName = desiredName.ifBlank { request.desiredName },
+                )
+                try {
+                    directory.createFile(request.mimetype, targetName)
+                } catch (_: Exception) {
+                    null
+                }
+            }
+            if (target == null) {
+                mIsExportingLiveData.value = false
+                popMessage(
+                    message = ToastMessageAction(
+                        content = CommonLibs.getString(id = R.string.export_resource_failed_message)
+                    )
+                )
+                return@launch
+            }
             // 用例协调 IO 与删源次序；无论成功、失败还是取消，都必须释放页面忙碌状态。
             val result = try {
                 mResourceExportUseCase.execute(
@@ -342,8 +387,8 @@ class LocalResourceVideModel : CoreViewModel() {
                     deleteSourceAfterExport = request.deleteSourceAfterExport
                 ) {
                     FileUtils.writeFileToUri(
-                        context = CommonLibs.requireContext(),
-                        uri = uri,
+                        context = context,
+                        uri = target.uri,
                         sourceFile = File(request.resource.file),
                         verifyContents = request.deleteSourceAfterExport,
                         sourceContentUri = request.resource.contentUri,
@@ -351,6 +396,9 @@ class LocalResourceVideModel : CoreViewModel() {
                 }
             } finally {
                 mIsExportingLiveData.value = false
+            }
+            if (result == ResourceExportUseCase.Result.EXPORT_FAILED) {
+                withContext(Dispatchers.IO) { runCatching { target.delete() } }
             }
             // 普通导出、移动成功及源清理失败分别提示，不能把保留双副本误报成移动完成。
             val message = when (result) {

@@ -64,6 +64,33 @@ class DownloadFileNameUtilsTest {
         assertNull(fileName)
     }
 
+    /** 设置页预览与实际下载/导出命名共用去重规则，单 P 视频不显示重复标题。 */
+    @Test
+    fun buildFileNameOrNull_deduplicatesPartNameForSinglePartVideos() {
+        val context = DownloadFileNameUtils.TemplateContext(
+            videoName = "单 P 标题",
+            partName = "单 P 标题",
+        )
+
+        assertEquals(
+            "单 P 标题.mp4",
+            DownloadFileNameUtils.buildFileNameOrNull(
+                template = "{VideoName} - {PartName}",
+                context = context,
+                extension = "mp4",
+            ),
+        )
+        assertEquals(
+            "单 P 标题.mp4",
+            DownloadFileNameUtils.buildFileName(
+                template = "{VideoName}-{PartName}",
+                context = context,
+                extension = "mp4",
+                fallbackBaseName = "fallback",
+            ),
+        )
+    }
+
     @Test
     fun buildFileName_truncatesOverlongNamesByUtf8Bytes() {
         val fileName = DownloadFileNameUtils.buildFileName(

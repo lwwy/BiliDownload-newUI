@@ -9,7 +9,6 @@ import android.os.ParcelFileDescriptor
 import android.system.Os
 import android.system.OsConstants
 import android.system.StructStat
-import androidx.activity.result.ActivityResultLauncher
 import androidx.core.content.FileProvider
 import androidx.documentfile.provider.DocumentFile
 import cc.kafuu.bilidownload.common.manager.AccountManager
@@ -148,35 +147,6 @@ object FileUtils {
         } catch (_: Exception) {
             false
         }
-    }
-
-    /**
-     * 启动系统创建文档页面，仅选择目标位置，不执行文件复制。
-     *
-     * 此处缺少 Context，无法验证 URI 的当前读取权限，调用方必须先核验来源可读性。
-     * 系统返回目标 URI 后再调用 [writeFileToUri]；取消选择由页面清理待导出状态。
-     *
-     * @param file 要导出的文件
-     * @param name 建议的目标显示名称，进入系统选择器前统一清理非法字符。
-     * @param mimetype 文件的MIME类型
-     * @param createDocumentLauncher ActivityResultLauncher，用于启动创建文档的Intent
-     * @param contentUri 路径失效时仍可使用的读取 URI，由调用方验证可读性。
-     */
-    fun tryExportFile(
-        file: File,
-        name: String,
-        mimetype: String,
-        createDocumentLauncher: ActivityResultLauncher<Intent>,
-        contentUri: String? = null,
-    ) {
-        if (!file.isFile && contentUri.isNullOrBlank()) return
-        // 调用方可能直接使用标题，系统创建文档前统一清理，避免非法字符导致创建失败。
-        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-            addCategory(Intent.CATEGORY_OPENABLE)
-            type = mimetype
-            putExtra(Intent.EXTRA_TITLE, DownloadFileNameUtils.sanitizeFileName(fileName = name))
-        }
-        createDocumentLauncher.launch(intent)
     }
 
     /**

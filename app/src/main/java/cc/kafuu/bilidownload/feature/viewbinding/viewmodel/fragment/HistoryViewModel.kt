@@ -17,7 +17,6 @@ import cc.kafuu.bilidownload.common.room.dto.DownloadTaskWithVideoDetails
 import cc.kafuu.bilidownload.common.room.repository.DownloadRepository
 import cc.kafuu.bilidownload.common.utils.DownloadFileNameUtils
 import cc.kafuu.bilidownload.feature.viewbinding.view.activity.HistoryDetailsActivity
-import cc.kafuu.bilidownload.feature.viewbinding.view.dialog.ExportOptionsDialog
 import cc.kafuu.bilidownload.feature.viewbinding.viewmodel.common.RVViewModel
 import com.bumptech.glide.load.resource.bitmap.CenterCrop
 import kotlinx.coroutines.CancellationException
@@ -168,19 +167,12 @@ class HistoryViewModel(
             )
         }
         if (sources.isEmpty()) return
-        popDialog(dialog = ExportOptionsDialog(), success = {
-            val options = it as? ExportOptionsDialog.Result ?: return@popDialog
-            if (isExportBusy()) return@popDialog
-            mPendingExport = PendingExport(
-                sources = sources,
-                deleteSourceAfterExport = options.deleteSourceAfterExport
-            )
-            // 进入互斥状态后再发送一次性事件，重复点击不会覆盖导出快照。
-            val requestId = ++mNextExportRequestId
-            mExportUiStateLiveData.value =
-                HistoryExportUiState.SelectingDirectory(requestId = requestId)
-            sendViewAction(action = RequestExportDirAction(requestId = requestId))
-        })
+        mPendingExport = PendingExport(sources = sources, deleteSourceAfterExport = false)
+        // 进入互斥状态后再发送一次性事件，重复点击不会覆盖导出快照。
+        val requestId = ++mNextExportRequestId
+        mExportUiStateLiveData.value =
+            HistoryExportUiState.SelectingDirectory(requestId = requestId)
+        sendViewAction(action = RequestExportDirAction(requestId = requestId))
     }
 
     /** 目录选择事件只交付一次，屏幕旋转后不重复打开系统选择器。 */

@@ -83,7 +83,8 @@
         <activity
             android:name=".feature.viewbinding.view.activity.LocalResourceActivity"
             android:configChanges="orientation|screenSize"
-            android:exported="false" />
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".feature.viewbinding.view.activity.PersonalDetailsActivity"
