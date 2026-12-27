@@ -1,0 +1,89 @@
+name: Build APK (no secrets)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    name: Build and sign APKs with temporary debug key
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install Android native toolchains
+        shell: bash
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "ndk;28.1.13356709" \
+            "cmake;3.31.0" >/dev/null
+
+      - name: Resolve version
+        shell: bash
+        run: |
+          app_version="$(sed -nE 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' app/build.gradle.kts | head -n 1)"
+          test -n "$app_version"
+          echo "APP_VERSION=$app_version" >> "$GITHUB_ENV"
+
+      - name: Build release APKs and run tests
+        shell: bash
+        run: bash ./gradlew --no-daemon clean test assembleRelease
+
+      - name: Sign APKs with temporary debug key
+        shell: bash
+        run: |
+          build_tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          test -n "$build_tools"
+          keytool -genkeypair -v \
+            -keystore "$RUNNER_TEMP/debug.keystore" \
+            -storepass android -alias androiddebugkey -keypass android \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US" >/dev/null
+
+          mkdir -p release-artifacts
+          expected_abis=("armeabi-v7a" "arm64-v8a" "x86" "x86_64")
+          for abi in "${expected_abis[@]}"; do
+            mapfile -t unsigned_apks < <(find app/build/outputs/apk/release -maxdepth 1 -type f -name "*-${abi}-release-unsigned.apk")
+            test "${#unsigned_apks[@]}" -eq 1
+
+            aligned_apk="$RUNNER_TEMP/BiliDownload-${APP_VERSION}-${abi}-aligned.apk"
+            signed_apk="release-artifacts/BiliDownload-${APP_VERSION}-${abi}.apk"
+
+            "$build_tools/zipalign" -p -f 4 "${unsigned_apks[0]}" "$aligned_apk"
+            "$build_tools/apksigner" sign \
+              --ks "$RUNNER_TEMP/debug.keystore" \
+              --ks-pass "pass:android" \
+              --ks-key-alias "androiddebugkey" \
+              --key-pass "pass:android" \
+              --v4-signing-enabled false \
+              --out "$signed_apk" \
+              "$aligned_apk"
+            "$build_tools/apksigner" verify --verbose "$signed_apk"
+
+            badging="$("$build_tools/aapt" dump badging "$signed_apk")"
+            grep -Fq "versionName='$APP_VERSION'" <<< "$badging"
+            grep -Eq "^native-code: '$abi'$" <<< "$badging"
+          done
+
+          test "$(find release-artifacts -maxdepth 1 -type f -name '*.apk' | wc -l)" -eq 4
+
+      - name: Upload APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: BiliDownload-${{ env.APP_VERSION }}-debug-signed
+          path: release-artifacts/*.apk
+          if-no-files-found: error
