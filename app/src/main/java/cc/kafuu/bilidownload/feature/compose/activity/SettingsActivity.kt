@@ -87,6 +87,14 @@ class SettingsActivity : CoreCompActivity() {
 
             SettingsUiEvent.RequestExportDirectory -> mExportDirLauncher.launch(null)
 
+            SettingsUiEvent.SearchHistoryCleared -> {
+                Toast.makeText(
+                    this,
+                    getString(R.string.settings_search_history_cleared),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+
             SettingsUiEvent.PermissionDenied -> {
                 Toast.makeText(
                     this,

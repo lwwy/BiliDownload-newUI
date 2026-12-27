@@ -22,5 +22,6 @@ sealed class SettingsUiIntent {
     data class SetMixedExportFileNameTemplate(val template: String) : SettingsUiIntent()
     data object ResetExportFileNameTemplates : SettingsUiIntent()
     data object OpenExportDirectory : SettingsUiIntent()
+    data object ClearSearchHistory : SettingsUiIntent()
     data object GoBack : SettingsUiIntent()
 }

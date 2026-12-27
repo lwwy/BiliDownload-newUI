@@ -7,6 +7,7 @@ sealed class SettingsUiEvent {
     data class RequestPermission(val mode: DownloadPathMode) : SettingsUiEvent()
     data object RequestLocalNetworkPermission : SettingsUiEvent()
     data object RequestExportDirectory : SettingsUiEvent()
+    data object SearchHistoryCleared : SettingsUiEvent()
     data object PermissionDenied : SettingsUiEvent()
     data object LocalNetworkPermissionDenied : SettingsUiEvent()
 }

@@ -10,6 +10,7 @@ import cc.kafuu.bilidownload.common.core.compose.CoreCompViewModelWithEvent
 import cc.kafuu.bilidownload.common.core.compose.UiIntentObserver
 import cc.kafuu.bilidownload.common.model.AppModel
 import cc.kafuu.bilidownload.common.model.DownloadPathMode
+import cc.kafuu.bilidownload.common.room.repository.SearchRecordRepository
 import cc.kafuu.bilidownload.common.utils.DownloadFileNameUtils
 import cc.kafuu.bilidownload.common.utils.ExportDirectoryUtils
 import cc.kafuu.bilidownload.common.utils.ExportFileNameUtils
@@ -24,6 +25,7 @@ class SettingsViewModel :
     private var mLocalNetworkPermissionRequestSent = false
     private var mLocalNetworkPermissionCheckInProgress = false
     private var mFinishAfterLocalNetworkPermissionResult = false
+    private var mClearingSearchHistory = false
 
     @UiIntentObserver(SettingsUiIntent.Init::class)
     fun onInit() {
@@ -167,6 +169,21 @@ class SettingsViewModel :
     fun onExportDirectorySelected(uri: Uri?) {
         if (uri != null) ExportDirectoryUtils.saveDirectory(CommonLibs.requireContext(), uri)
         refreshState()
+    }
+
+    /** 清空搜索历史并在完成后提示宿主，清除期间忽略重复点击。 */
+    @UiIntentObserver(SettingsUiIntent.ClearSearchHistory::class)
+    fun onClearSearchHistory() {
+        if (mClearingSearchHistory) return
+        mClearingSearchHistory = true
+        viewModelScope.launch {
+            try {
+                SearchRecordRepository.clear()
+                SettingsUiEvent.SearchHistoryCleared.send()
+            } finally {
+                mClearingSearchHistory = false
+            }
+        }
     }
 
     @UiIntentObserver(SettingsUiIntent.GoBack::class)

@@ -250,6 +250,62 @@ fun SettingsNavigationItem(
 }
 
 /**
+ * 点击整行立即执行操作的设置条目，与带箭头跳转的 [SettingsNavigationItem] 区分语义。
+ *
+ * @param iconRes 左侧图标资源 ID。
+ * @param title 操作主标题。
+ * @param onClick 点击条目触发的操作回调。
+ * @param modifier 外部布局修饰符。
+ * @param subtitle 主标题下方的操作说明。
+ * @param actionText 右侧操作徽章文案，如“清除”。
+ */
+@Composable
+fun SettingsActionItem(
+    @DrawableRes iconRes: Int,
+    title: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    actionText: String? = null,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SettingsIconBadge(iconRes = iconRes)
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        if (!actionText.isNullOrBlank()) {
+            Spacer(modifier = Modifier.width(8.dp))
+            SettingsMicroBadge(
+                text = actionText,
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+        }
+    }
+}
+
+/**
  * 整行作为原子无障碍开关的设置条目。
  *
  * 将交互语义统一收敛在整行的 [toggleable] 中，内部 [Switch] 不单独接收回调，

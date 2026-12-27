@@ -9,6 +9,7 @@ import cc.kafuu.bilidownload.common.model.DownloadSourceMode
 import cc.kafuu.bilidownload.common.model.DownloadSourcePreset
 import cc.kafuu.bilidownload.feature.compose.viewmodel.settings.SettingsUiIntent
 import cc.kafuu.bilidownload.feature.compose.viewmodel.settings.SettingsUiState
+import cc.kafuu.bilidownload.feature.compose.views.settings.SettingsActionItem
 import cc.kafuu.bilidownload.feature.compose.views.settings.SettingsInsetDivider
 import cc.kafuu.bilidownload.feature.compose.views.settings.SettingsNavigationItem
 import cc.kafuu.bilidownload.feature.compose.views.settings.SettingsPathPill
@@ -141,6 +142,26 @@ internal fun DownloadAndNetworkSection(
             title = stringResource(id = R.string.settings_batch_quality_mismatch),
             subtitle = batchModeTitle,
             onClick = onOpenBatchQualitySheet,
+        )
+    }
+}
+
+/**
+ * 搜索历史维护分组，点击条目立即清空本地搜索关键词记录。
+ *
+ * @param onClearSearchHistory 发送清除搜索历史的设置意图。
+ */
+@Composable
+internal fun SearchHistorySection(
+    onClearSearchHistory: () -> Unit,
+) {
+    SettingsSection(title = stringResource(id = R.string.settings_section_search)) {
+        SettingsActionItem(
+            iconRes = R.drawable.ic_action_delete,
+            title = stringResource(id = R.string.settings_clear_search_history),
+            subtitle = stringResource(id = R.string.settings_clear_search_history_desc),
+            actionText = stringResource(id = R.string.settings_clear_search_history_action),
+            onClick = onClearSearchHistory,
         )
     }
 }

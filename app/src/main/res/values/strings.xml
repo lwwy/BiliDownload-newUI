@@ -228,6 +228,7 @@
     <string name="settings_section_download_and_network">Download &amp; Network</string>
     <string name="settings_section_post_processing">Post-Processing</string>
     <string name="settings_section_playback">Playback</string>
+    <string name="settings_section_search">Search</string>
     <string name="settings_picture_in_picture_playback">Picture-in-Picture Playback</string>
     <string name="settings_picture_in_picture_playback_unsupported_desc">Requires Android 8.0 or a device that supports picture-in-picture</string>
     <string name="settings_picture_in_picture_unsupported_badge">Unsupported</string>
@@ -255,6 +256,10 @@
     <string name="settings_export_directory">Export folder</string>
     <string name="settings_export_directory_desc">Save exports directly to this folder without asking each time</string>
     <string name="settings_export_directory_not_set">Not set</string>
+    <string name="settings_clear_search_history">Clear Search History</string>
+    <string name="settings_clear_search_history_desc">Remove keywords shown in the search box suggestions</string>
+    <string name="settings_clear_search_history_action">Clear</string>
+    <string name="settings_search_history_cleared">Search history cleared</string>
     <string name="settings_file_name_custom_summary">Custom</string>
     <string name="settings_file_name_default_summary">Default</string>
     <string name="settings_file_name_reset_default">Reset</string>

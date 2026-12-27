@@ -17,4 +17,7 @@ object SearchRecordRepository {
         mSearchRecordDao.insertOrReplace(record)
         if (mSearchRecordDao.count() > MAX_COUNT) mSearchRecordDao.deleteOldest()
     }
+
+    /** 清空全部搜索历史，搜索页通过 [observe] 的 LiveData 自动刷新下拉建议。 */
+    suspend fun clear() = mSearchRecordDao.deleteAll()
 }

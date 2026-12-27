@@ -228,6 +228,7 @@
     <string name="settings_section_download_and_network">下载与网络</string>
     <string name="settings_section_post_processing">文件后处理</string>
     <string name="settings_section_playback">播放体验</string>
+    <string name="settings_section_search">搜索</string>
     <string name="settings_picture_in_picture_playback">小窗播放</string>
     <string name="settings_picture_in_picture_playback_unsupported_desc">需要 Android 8.0 或支持画中画的设备</string>
     <string name="settings_picture_in_picture_unsupported_badge">设备不支持</string>
@@ -255,6 +256,10 @@
     <string name="settings_export_directory">导出文件夹</string>
     <string name="settings_export_directory_desc">导出时直接保存到该文件夹，不再每次询问</string>
     <string name="settings_export_directory_not_set">未设置</string>
+    <string name="settings_clear_search_history">清除搜索历史</string>
+    <string name="settings_clear_search_history_desc">删除搜索框下拉中显示的历史关键词</string>
+    <string name="settings_clear_search_history_action">清除</string>
+    <string name="settings_search_history_cleared">搜索历史已清除</string>
     <string name="settings_file_name_custom_summary">自定义</string>
     <string name="settings_file_name_default_summary">默认</string>
     <string name="settings_file_name_reset_default">恢复默认</string>

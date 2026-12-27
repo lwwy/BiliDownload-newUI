@@ -147,6 +147,12 @@ private fun SettingsContent(
                     },
                 )
 
+                SearchHistorySection(
+                    onClearSearchHistory = {
+                        onIntent(SettingsUiIntent.ClearSearchHistory)
+                    },
+                )
+
                 PostProcessingSection(state = state, onIntent = onIntent)
 
                 PlaybackSection(state = state, onIntent = onIntent)

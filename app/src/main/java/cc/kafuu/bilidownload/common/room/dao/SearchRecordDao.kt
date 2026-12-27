@@ -28,6 +28,9 @@ interface SearchRecordDao {
     @Query("DELETE FROM SearchRecord WHERE id = (SELECT id FROM SearchRecord ORDER BY time ASC LIMIT 1)")
     suspend fun deleteOldest()
 
+    @Query("DELETE FROM SearchRecord")
+    suspend fun deleteAll()
+
     @Query("SELECT COUNT(*) FROM SearchRecord")
     suspend fun count(): Int
 }
