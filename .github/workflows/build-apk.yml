@@ -1,4 +1,4 @@
-name: Build APK (no secrets)
+name: Build APK
 
 on:
   workflow_dispatch:
@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   build-apk:
-    name: Build and sign APKs with temporary debug key
+    name: Build and sign arm64-v8a APK
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -49,16 +49,42 @@ jobs:
         shell: bash
         run: bash ./gradlew --no-daemon clean test assembleRelease
 
-      - name: Sign APKs with temporary debug key
+      - name: Prepare signing key
         shell: bash
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          if [ -n "$RELEASE_KEYSTORE_BASE64" ]; then
+            test -n "$RELEASE_STORE_PASSWORD"
+            test -n "$RELEASE_KEY_ALIAS"
+            test -n "$RELEASE_KEY_PASSWORD"
+            echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
+            echo "SIGNING_MODE=fixed" >> "$GITHUB_ENV"
+          else
+            keytool -genkeypair -v \
+              -keystore "$RUNNER_TEMP/release.keystore" \
+              -storepass android -alias androiddebugkey -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US" >/dev/null
+            echo "SIGNING_MODE=temporary" >> "$GITHUB_ENV"
+          fi
+
+      - name: Sign APK
+        shell: bash
+        env:
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
           build_tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
           test -n "$build_tools"
-          keytool -genkeypair -v \
-            -keystore "$RUNNER_TEMP/debug.keystore" \
-            -storepass android -alias androiddebugkey -keypass android \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -dname "CN=Android Debug,O=Android,C=US" >/dev/null
+          keystore="$RUNNER_TEMP/release.keystore"
+          store_pass="${RELEASE_STORE_PASSWORD:-android}"
+          key_alias="${RELEASE_KEY_ALIAS:-androiddebugkey}"
+          key_pass="${RELEASE_KEY_PASSWORD:-android}"
 
           mkdir -p release-artifacts
           expected_abis=("arm64-v8a")
@@ -71,14 +97,15 @@ jobs:
 
             "$build_tools/zipalign" -p -f 4 "${unsigned_apks[0]}" "$aligned_apk"
             "$build_tools/apksigner" sign \
-              --ks "$RUNNER_TEMP/debug.keystore" \
-              --ks-pass "pass:android" \
-              --ks-key-alias "androiddebugkey" \
-              --key-pass "pass:android" \
+              --ks "$keystore" \
+              --ks-pass "pass:$store_pass" \
+              --ks-key-alias "$key_alias" \
+              --key-pass "pass:$key_pass" \
               --v4-signing-enabled false \
               --out "$signed_apk" \
               "$aligned_apk"
-            "$build_tools/apksigner" verify --verbose "$signed_apk"
+            "$build_tools/apksigner" verify --verbose "$signed_apk" >/dev/null
+            "$build_tools/apksigner" verify --print-certs "$signed_apk" | grep "SHA-256" | head -n 1
 
             badging="$("$build_tools/aapt" dump badging "$signed_apk")"
             grep -Fq "versionName='$APP_VERSION'" <<< "$badging"
@@ -87,9 +114,9 @@ jobs:
 
           test "$(find release-artifacts -maxdepth 1 -type f -name '*.apk' | wc -l)" -eq 1
 
-      - name: Upload APKs
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: BiliDownload-${{ env.APP_VERSION }}-arm64-v8a-debug-signed
+          name: BiliDownload-${{ env.APP_VERSION }}-arm64-v8a-${{ env.SIGNING_MODE }}
           path: release-artifacts/*.apk
           if-no-files-found: error
