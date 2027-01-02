@@ -29,6 +29,7 @@ import cc.kafuu.bilidownload.common.storage.ResourcePublishResult
 import cc.kafuu.bilidownload.feature.viewbinding.view.activity.LocalResourceActivity
 import cc.kafuu.bilidownload.feature.viewbinding.view.dialog.ConfirmDialog
 import cc.kafuu.bilidownload.feature.viewbinding.view.dialog.ConvertDialog
+import cc.kafuu.bilidownload.feature.viewbinding.view.dialog.ExportFileNameDialog
 import com.arthenica.ffmpegkit.FFmpegSession
 import com.arthenica.ffmpegkit.SessionState
 import kotlinx.coroutines.launch
@@ -102,6 +103,7 @@ class LocalResourceVideModel : CoreViewModel() {
 
     private var mPendingExport: PendingExport? = null
     private var mNextExportRequestId = 0L
+    private var mAwaitingRename = false
 
     // 是否正在导出
     private val mIsExportingLiveData = MutableLiveData(false)
@@ -205,32 +207,71 @@ class LocalResourceVideModel : CoreViewModel() {
     }
 
     /**
-     * 按命名规则直接导出到已保存的文件夹；尚未设置目录时先请求选择一次。
-     *
-     * 来源不可读时提示并释放待导出状态；导出始终保留源文件。
+     * 按设置中的重命名开关导出：关闭时一键按命名规则保存，开启时先弹出重命名框。
      */
     fun tryExportResource() {
+        tryExportResource(customFileName = null)
+    }
+
+    /**
+     * 导出到已保存的文件夹；尚未设置目录时先请求选择一次。
+     *
+     * 自定义文件名仅在重命名弹窗确认后传入，跳转到持久化目录前固定资源与文件名快照。
+     * 来源不可读时提示并释放待导出状态；导出始终保留源文件。
+     */
+    private fun tryExportResource(customFileName: String?) {
         if (isTaskProgressing()) return
         val resource = mResourceLiveData.value ?: return
         val taskDetail = mTaskDetailLiveData.value ?: return
         val file = File(resource.file)
         // 命名模板在本次操作开始时取值，避免系统选择器打开期间的偏好变化影响本次导出。
-        val fileName = ExportFileNameUtils.buildFileName(
-            resourceType = resource.type,
-            context = DownloadFileNameUtils.TemplateContext(
-                videoName = taskDetail.title.ifBlank { taskDetail.downloadTask.biliBvid },
-                partName = taskDetail.partTitle.ifBlank {
-                    taskDetail.downloadTask.biliCid.toString()
-                },
+        val generatedName = DownloadFileNameUtils.sanitizeFileName(
+            fileName = ExportFileNameUtils.buildFileName(
+                resourceType = resource.type,
+                context = DownloadFileNameUtils.TemplateContext(
+                    videoName = taskDetail.title.ifBlank { taskDetail.downloadTask.biliBvid },
+                    partName = taskDetail.partTitle.ifBlank {
+                        taskDetail.downloadTask.biliCid.toString()
+                    },
+                ),
+                extension = file.extension,
+                templates = AppModel.getExportFileNameTemplates(),
             ),
-            extension = file.extension,
-            templates = AppModel.getExportFileNameTemplates(),
         )
+        val extension = file.extension
+        if (customFileName == null && AppModel.renameBeforeExport) {
+            val suggestedBaseName = if (
+                extension.isNotEmpty() &&
+                generatedName.endsWith(".$extension", ignoreCase = true)
+            ) {
+                generatedName.dropLast(extension.length + 1)
+            } else {
+                generatedName
+            }
+            mAwaitingRename = true
+            popDialog(
+                dialog = ExportFileNameDialog.build(
+                    suggestedBaseName = suggestedBaseName,
+                    extension = extension,
+                ),
+                success = { result ->
+                    mAwaitingRename = false
+                    if (result is ExportFileNameDialog.Result) {
+                        tryExportResource(customFileName = result.fileName)
+                    }
+                },
+                failed = { mAwaitingRename = false },
+            )
+            return
+        }
+        val fileName = customFileName?.let {
+            DownloadFileNameUtils.sanitizeFileName(fileName = it)
+        } ?: generatedName
         val requestId = ++mNextExportRequestId
         mPendingExport = PendingExport(
             resource = resource,
             title = taskDetail.title,
-            fileName = DownloadFileNameUtils.sanitizeFileName(fileName = fileName),
+            fileName = fileName,
             mimetype = resource.mimeType,
             deleteSourceAfterExport = false,
             requestId = requestId,
@@ -585,7 +626,8 @@ class LocalResourceVideModel : CoreViewModel() {
      * 将等待系统选择器也视为资源占用状态，用于统一阻止并发操作、删除及退出。
      */
     private fun isTaskProgressing(): Boolean {
-        return mPendingExport != null ||
+        return mAwaitingRename ||
+            mPendingExport != null ||
             mIsExportingLiveData.value == true || mIsConvertingLiveData.value == true
     }
 

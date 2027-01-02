@@ -171,6 +171,13 @@ class SettingsViewModel :
         refreshState()
     }
 
+    /** 切换导出前重命名开关；关闭后恢复一键导出。 */
+    @UiIntentObserver(SettingsUiIntent.SetRenameBeforeExport::class)
+    fun onSetRenameBeforeExport(intent: SettingsUiIntent.SetRenameBeforeExport) {
+        AppModel.renameBeforeExport = intent.enabled
+        refreshState()
+    }
+
     /** 清空搜索历史并在完成后提示宿主，清除期间忽略重复点击。 */
     @UiIntentObserver(SettingsUiIntent.ClearSearchHistory::class)
     fun onClearSearchHistory() {
@@ -257,6 +264,7 @@ class SettingsViewModel :
             downloadPathMode = mode,
             currentPathDisplay = path,
             exportDirectoryName = ExportDirectoryUtils.getDisplayName(CommonLibs.requireContext()),
+            renameBeforeExport = AppModel.renameBeforeExport,
             downloadSourceMode = AppModel.downloadSourceMode,
             downloadSourceCustomHost = AppModel.downloadSourceCustomHost,
             batchQualityMismatchMode = AppModel.batchQualityMismatchMode,

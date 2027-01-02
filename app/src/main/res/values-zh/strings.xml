@@ -341,4 +341,11 @@
     <string name="export_source_deleted_message">资源已导出并删除源文件：%s</string>
     <string name="export_source_delete_failed_message">资源已导出，但源文件清理失败，请检查本地资源。</string>
     <string name="batch_export_move_result_message">成功导出 %1$d 个资源，跳过 %2$d 个，%3$d 个导出失败；已删除 %4$d 个源文件，%5$d 个源文件清理失败。</string>
+    <string name="settings_rename_before_export">导出前重命名</string>
+    <string name="settings_rename_before_export_desc">开启后导出前可修改文件名，关闭则直接一键保存</string>
+    <string name="export_file_name_dialog_title">重命名导出文件</string>
+    <string name="export_file_name_dialog_hint">请输入文件名（不含扩展名）</string>
+    <string name="resource_name_audio">音频</string>
+    <string name="resource_name_video">视频</string>
+    <string name="resource_name_mixed">合成资源</string>
 </resources>

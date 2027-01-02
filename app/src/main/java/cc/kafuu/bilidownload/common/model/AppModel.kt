@@ -52,6 +52,9 @@ object AppModel : KotprefModel() {
 
     var exportDirectoryUri by stringPref("")
 
+    /** 关闭时一键按命名规则导出；开启时导出前先弹出重命名编辑框。 */
+    var renameBeforeExport by booleanPref(false)
+
     fun getExportFileNameTemplates() = ExportFileNameUtils.Templates(
         audio = audioExportFileNameTemplate,
         video = videoExportFileNameTemplate,

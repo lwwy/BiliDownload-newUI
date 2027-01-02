@@ -24,6 +24,7 @@ import cc.kafuu.bilidownload.feature.compose.views.settings.SettingsSwitchItem
  * @param onOpenResourceFileNameSheet 打开下载命名面板。
  * @param onOpenExportFileNameSheet 打开导出命名面板。
  * @param onOpenExportDirectory 选择或更换持久化导出文件夹。
+ * @param onIntent 发送包含目标开关值的设置意图。
  */
 @Composable
 internal fun StorageAndNamingSection(
@@ -32,6 +33,7 @@ internal fun StorageAndNamingSection(
     onOpenResourceFileNameSheet: () -> Unit,
     onOpenExportFileNameSheet: () -> Unit,
     onOpenExportDirectory: () -> Unit,
+    onIntent: (SettingsUiIntent) -> Unit,
 ) {
     // 仅外部存储与外部媒体支持自定义下载文件名，内部存储时置灰并说明原因
     val isResourceNamingAvailable = state.downloadPathMode != DownloadPathMode.INTERNAL
@@ -101,6 +103,18 @@ internal fun StorageAndNamingSection(
             trailingValue = state.exportDirectoryName
                 ?: stringResource(id = R.string.settings_export_directory_not_set),
             onClick = onOpenExportDirectory,
+        )
+
+        SettingsInsetDivider()
+
+        SettingsSwitchItem(
+            iconRes = R.drawable.ic_settings_rename,
+            title = stringResource(id = R.string.settings_rename_before_export),
+            description = stringResource(id = R.string.settings_rename_before_export_desc),
+            checked = state.renameBeforeExport,
+            onCheckedChange = { enabled ->
+                onIntent(SettingsUiIntent.SetRenameBeforeExport(enabled = enabled))
+            },
         )
     }
 }

@@ -18,6 +18,8 @@
         <import type="cc.kafuu.bilidownload.common.constant.DownloadResourceType" />
 
         <import type="cc.kafuu.bilidownload.common.utils.FileUtils" />
+
+        <import type="cc.kafuu.bilidownload.common.utils.DownloadResourceNameUtils" />
     </data>
 
     <androidx.cardview.widget.CardView
@@ -48,7 +50,7 @@
                 android:ellipsize="end"
                 android:gravity="center"
                 android:maxLines="1"
-                android:text="@{data.name}"
+                android:text="@{DownloadResourceNameUtils.INSTANCE.localize(data.name)}"
                 android:textColor="@color/primary_color"
                 android:textSize="@dimen/size_text_card_title"
                 android:textStyle="bold"

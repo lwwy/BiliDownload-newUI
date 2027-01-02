@@ -11,6 +11,7 @@ sealed class SettingsUiState {
         val downloadPathMode: DownloadPathMode,
         val currentPathDisplay: String,
         val exportDirectoryName: String?,
+        val renameBeforeExport: Boolean,
         val downloadSourceMode: DownloadSourceMode,
         val downloadSourceCustomHost: String,
         val batchQualityMismatchMode: BatchQualityMismatchMode,

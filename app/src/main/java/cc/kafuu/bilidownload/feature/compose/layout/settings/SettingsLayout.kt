@@ -137,6 +137,7 @@ private fun SettingsContent(
                     onOpenExportDirectory = {
                         onIntent(SettingsUiIntent.OpenExportDirectory)
                     },
+                    onIntent = onIntent,
                 )
 
                 DownloadAndNetworkSection(
@@ -307,6 +308,7 @@ private fun previewNormalState(
         DownloadPathMode.EXTERNAL_MEDIA -> "/storage/emulated/0/Movies/BVD"
     },
     exportDirectoryName = "Download",
+    renameBeforeExport = false,
     downloadSourceMode = DownloadSourceMode.CUSTOM_HOST,
     downloadSourceCustomHost = DownloadSourcePreset.ALI.host,
     batchQualityMismatchMode = BatchQualityMismatchMode.AUTO_FALLBACK,

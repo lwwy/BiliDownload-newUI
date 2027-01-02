@@ -3,6 +3,7 @@ package cc.kafuu.bilidownload.common.room.repository
 import android.database.sqlite.SQLiteConstraintException
 import android.util.Log
 import androidx.room.withTransaction
+import cc.kafuu.bilidownload.R
 import cc.kafuu.bilidownload.common.CommonLibs
 import cc.kafuu.bilidownload.common.constant.DashType
 import cc.kafuu.bilidownload.common.constant.DownloadResourceType
@@ -158,9 +159,9 @@ object DownloadRepository {
         val resourceName = if (isExternalResourceFileNameEnabled()) {
             resourceFile.nameWithoutExtension
         } else if (downloadDashEntity.type == DashType.AUDIO) {
-            "AUDIO"
+            CommonLibs.getString(id = R.string.resource_name_audio)
         } else {
-            "VIDEO"
+            CommonLibs.getString(id = R.string.resource_name_video)
         }
         return registerResource(
             downloadTaskId = downloadTaskEntity.id,

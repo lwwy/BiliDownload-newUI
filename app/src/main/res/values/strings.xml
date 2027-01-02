@@ -341,4 +341,11 @@
     <string name="export_source_deleted_message">Exported and deleted source: %s</string>
     <string name="export_source_delete_failed_message">Resource exported, but source cleanup failed. Please check local resources.</string>
     <string name="batch_export_move_result_message">Exported %1$d resources, skipped %2$d, failed %3$d; deleted %4$d sources, failed to delete %5$d sources.</string>
+    <string name="settings_rename_before_export">Rename before export</string>
+    <string name="settings_rename_before_export_desc">Edit the file name before exporting; save in one tap when off</string>
+    <string name="export_file_name_dialog_title">Rename export file</string>
+    <string name="export_file_name_dialog_hint">File name (without extension)</string>
+    <string name="resource_name_audio">Audio</string>
+    <string name="resource_name_video">Video</string>
+    <string name="resource_name_mixed">Merged resource</string>
 </resources>

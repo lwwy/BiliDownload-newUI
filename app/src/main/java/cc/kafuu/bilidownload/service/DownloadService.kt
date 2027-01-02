@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.IBinder
 import android.util.Log
 import cc.kafuu.bilidownload.R
+import cc.kafuu.bilidownload.common.CommonLibs
 import cc.kafuu.bilidownload.common.constant.DashType
 import cc.kafuu.bilidownload.common.constant.DownloadResourceType
 import cc.kafuu.bilidownload.common.download.DownloadFailure
@@ -718,7 +719,7 @@ class DownloadService : Service() {
         val resourceName = DownloadRepository.getResourceNameForFile(
             downloadResourceType = DownloadResourceType.MIXED,
             resourceFile = outputFile,
-            fallbackName = "Merge Resource"
+            fallbackName = CommonLibs.getString(id = R.string.resource_name_mixed)
         )
         // 预登记合成资源
         val resourceEntity = DownloadRepository.registerResource(
